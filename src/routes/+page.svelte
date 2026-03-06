@@ -60,7 +60,7 @@
   let showObjectGraphScreen = false;
   let selectedCommitHash = '';
   let selectedGraphObjectHash = '';
-  let expandedTreeHashes: string[] = [];
+  let expandedTreeNodeIds: string[] = [];
 
   let blobBody = 'Hello from blob\n';
   let treeEntries: DemoTreeEntry[] = [
@@ -105,7 +105,7 @@
     .sort((a, b) => b.createdAt - a.createdAt);
   $: selectedCommit = resolveSelectedCommit(selectedCommitHash);
   $: selectedGraphObject = selectedGraphObjectHash ? repoState.objects[selectedGraphObjectHash] ?? null : null;
-  $: visualGraph = selectedCommit ? buildVisualGraph(selectedCommit) : emptyVisualGraph();
+  $: visualGraph = selectedCommit ? buildVisualGraph(selectedCommit, expandedTreeNodeIds) : emptyVisualGraph();
   $: visualGraphViewBox = `0 0 ${visualGraph.width} ${visualGraph.height}`;
 
   $: if (selectedRepoPath && !(selectedRepoPath in repoState.workingTree)) {
@@ -123,7 +123,7 @@
     if (!object || object.type !== 'commit') {
       selectedCommitHash = '';
       selectedGraphObjectHash = '';
-      expandedTreeHashes = [];
+      expandedTreeNodeIds = [];
     }
   }
 
@@ -131,19 +131,43 @@
     selectCommit(repoCommits[0].hash);
   }
 
-  $: void recomputeLesson1();
+  $: void recomputeLesson1({
+    blobBody,
+    treeEntries,
+    useComputedTreeHash,
+    commitTreeHashInput,
+    commitParentHash,
+    commitAuthor,
+    commitTimestamp,
+    commitMessage
+  });
 
-  async function recomputeLesson1(): Promise<void> {
+  async function recomputeLesson1(inputs: {
+    blobBody: string;
+    treeEntries: DemoTreeEntry[];
+    useComputedTreeHash: boolean;
+    commitTreeHashInput: string;
+    commitParentHash: string;
+    commitAuthor: string;
+    commitTimestamp: string;
+    commitMessage: string;
+  }): Promise<void> {
     const version = ++hashRunVersion;
 
-    const blobRaw = blobBody;
-    const treeRaw = buildTreeRaw(treeEntries);
+    const blobRaw = inputs.blobBody;
+    const treeRaw = buildTreeRaw(inputs.treeEntries);
 
     const nextBlobHash = await hashGitObject('blob', blobRaw);
     const nextTreeHash = await hashGitObject('tree', treeRaw);
 
-    const effectiveTreeHash = useComputedTreeHash ? nextTreeHash : normalizeHash(commitTreeHashInput);
-    const commitRaw = buildCommitRaw(effectiveTreeHash, commitParentHash, commitAuthor, commitTimestamp, commitMessage);
+    const effectiveTreeHash = inputs.useComputedTreeHash ? nextTreeHash : normalizeHash(inputs.commitTreeHashInput);
+    const commitRaw = buildCommitRaw(
+      effectiveTreeHash,
+      inputs.commitParentHash,
+      inputs.commitAuthor,
+      inputs.commitTimestamp,
+      inputs.commitMessage
+    );
     const nextCommitHash = await hashGitObject('commit', commitRaw);
 
     if (version !== hashRunVersion) {
@@ -265,7 +289,7 @@
 
     selectedCommitHash = commitHash;
     selectedGraphObjectHash = commitHash;
-    expandedTreeHashes = [object.tree];
+    expandedTreeNodeIds = [`tree:${object.tree}:/`];
   }
 
   function selectGraphObject(hash: string): void {
@@ -276,30 +300,82 @@
     selectedGraphObjectHash = hash;
   }
 
-  function isTreeExpanded(hash: string): boolean {
-    return expandedTreeHashes.includes(hash);
+  function isTreeExpanded(nodeId: string): boolean {
+    return expandedTreeNodeIds.includes(nodeId);
   }
 
-  function toggleTree(hash: string): void {
-    if (isTreeExpanded(hash)) {
-      expandedTreeHashes = expandedTreeHashes.filter((item) => item !== hash);
+  function toggleTree(nodeId: string): void {
+    if (isTreeExpanded(nodeId)) {
+      expandedTreeNodeIds = expandedTreeNodeIds.filter((item) => item !== nodeId);
       return;
     }
 
-    expandedTreeHashes = [...expandedTreeHashes, hash];
-  }
-
-  function expandOrCollapseTree(hash: string): void {
-    selectGraphObject(hash);
-    toggleTree(hash);
+    expandedTreeNodeIds = [...expandedTreeNodeIds, nodeId];
   }
 
   function onGraphNodeClick(node: GraphVisualNode): void {
     selectGraphObject(node.hash);
 
     if (node.kind === 'tree') {
-      toggleTree(node.hash);
+      toggleTree(node.id);
     }
+  }
+
+  function collectTreeNodeIdsForCommit(commit: CommitObject): string[] {
+    const nodeIds: string[] = [];
+
+    const walk = (treeHash: string, basePath: string): void => {
+      const nodeId = `tree:${treeHash}:${basePath || '/'}`;
+      nodeIds.push(nodeId);
+
+      const object = repoState.objects[treeHash];
+      if (!object || object.type !== 'tree') {
+        return;
+      }
+
+      for (const entry of object.entries) {
+        if (entry.kind !== 'tree') {
+          continue;
+        }
+
+        const childPath = basePath ? `${basePath}/${entry.name}` : entry.name;
+        walk(entry.hash, childPath);
+      }
+    };
+
+    walk(commit.tree, '');
+    return nodeIds;
+  }
+
+  function expandAllTrees(): void {
+    if (!selectedCommit) {
+      return;
+    }
+
+    expandedTreeNodeIds = collectTreeNodeIdsForCommit(selectedCommit);
+  }
+
+  function collapseTrees(): void {
+    if (!selectedCommit) {
+      return;
+    }
+
+    expandedTreeNodeIds = [`tree:${selectedCommit.tree}:/`];
+  }
+
+  function onTreeActionClick(event: MouseEvent, nodeId: string): void {
+    event.stopPropagation();
+    toggleTree(nodeId);
+  }
+
+  function onTreeActionKeydown(event: KeyboardEvent, nodeId: string): void {
+    if (event.key !== 'Enter' && event.key !== ' ') {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    toggleTree(nodeId);
   }
 
   function onGraphNodeKeydown(event: KeyboardEvent, node: GraphVisualNode): void {
@@ -320,13 +396,14 @@
     };
   }
 
-  function buildVisualGraph(commit: CommitObject): GraphVisualData {
+  function buildVisualGraph(commit: CommitObject, expandedNodeIds: string[]): GraphVisualData {
     const nodeWidth = 178;
     const nodeHeight = 62;
     const xSpacing = 240;
     const ySpacing = 106;
     const xPadding = 70;
     const yPadding = 56;
+    const expandedSet = new Set(expandedNodeIds);
 
     const nodes: GraphVisualNode[] = [];
     const edges: GraphVisualEdge[] = [];
@@ -387,7 +464,7 @@
     );
 
     const walkTree = (treeHash: string, parentNode: GraphVisualNode, depth: number, basePath: string): void => {
-      if (!isTreeExpanded(treeHash)) {
+      if (!expandedSet.has(parentNode.id)) {
         return;
       }
 
@@ -492,7 +569,7 @@
     showObjectGraphScreen = false;
     selectedCommitHash = '';
     selectedGraphObjectHash = '';
-    expandedTreeHashes = [];
+    expandedTreeNodeIds = [];
   }
 
   function selectRepoFile(path: string): void {
@@ -826,6 +903,10 @@
         <header class="graph-screen-header">
           <h2>Visual commit/object graph</h2>
           <div class="graph-screen-actions">
+            {#if selectedCommit}
+              <button type="button" class="secondary" on:click={expandAllTrees}>Expand all trees</button>
+              <button type="button" class="secondary" on:click={collapseTrees}>Collapse trees</button>
+            {/if}
             <button type="button" on:click={closeObjectGraphScreen}>Back to lesson</button>
           </div>
         </header>
@@ -859,7 +940,7 @@
               <h3>Graph</h3>
               {#if selectedCommit}
                 <p class="hint">
-                  Click tree nodes to expand/collapse children. Click any node to inspect object payload.
+                  Click a tree node to toggle children. Use "Expand all trees" to open all subfolders at once.
                 </p>
                 <div class="graph-canvas">
                   <svg viewBox={visualGraphViewBox} preserveAspectRatio="xMinYMin meet">
@@ -896,7 +977,17 @@
                         <text class="visual-node-title" x="10" y="24">{node.label}</text>
                         <text class="visual-node-hash" x="10" y="44">{shortHash(node.hash)}</text>
                         {#if node.kind === 'tree'}
-                          <text class="visual-node-action" x="158" y="44">{isTreeExpanded(node.hash) ? '−' : '+'}</text>
+                          <text
+                            class="visual-node-action"
+                            x="158"
+                            y="44"
+                            on:click={(event) => onTreeActionClick(event, node.id)}
+                            on:keydown={(event) => onTreeActionKeydown(event, node.id)}
+                            role="button"
+                            tabindex="0"
+                          >
+                            {isTreeExpanded(node.id) ? '−' : '+'}
+                          </text>
                         {/if}
                       </g>
                     {/each}
