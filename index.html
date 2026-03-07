@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link href="./_app/immutable/entry/start.Dz3cGP0Q.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/gV2wXEQ3.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/Dbj8ye64.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/D2nSTFzn.js" rel="modulepreload">
+		<link href="./_app/immutable/entry/app.CNmdOkiv.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/CFrWzd_z.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/D3uuAxqu.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/oUJXnzbM.js" rel="modulepreload">
+		<link href="./_app/immutable/nodes/0.CRqN3eil.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/BSdI-zuy.js" rel="modulepreload">
+		<link href="./_app/immutable/nodes/2.BqwufdTF.js" rel="modulepreload">
+		<link href="./_app/immutable/chunks/B9_EEQVP.js" rel="modulepreload">
+		<!--1uha8ag--><meta name="description" content="Two focused lessons: Git object hashing and git init/status/commit with full .git/objects payload view."/> <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap"/><!----><title>Git Visual Lab - Simplified Lessons</title>
+		<link href="./_app/immutable/assets/0.cDMv9_IK.css" rel="stylesheet">
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    <div style="display: contents"><!--[--><!--[0--><!--[--><!--[--><!--[--><main class="page"><header class="hero"><h1>Git Visual Lab</h1> <p>Two focused lessons: object hashing and basic repository flow.</p></header> <section class="lesson-tabs"><button type="button" class="active">Lesson 1: Hashing Objects</button> <button type="button">Lesson 2: init, status, commit</button></section> <!--[-1--><!--]--> <!--[0--><section class="lesson lesson-hashing"><header><h2>Lesson 1: How hashing works for blob, tree, commit</h2> <p>This lesson shows the exact payload structure used for hashing: <code>&lt;type> &lt;size>\0&lt;body></code>.</p></header> <div class="hash-grid"><article class="card"><h3>Blob</h3> <label class="label" for="blob-body">Blob body</label> <textarea id="blob-body" rows="8">Hello from blob
+</textarea> <p><strong>SHA-1</strong> <code></code></p> <p><strong>Payload sent to hash</strong></p> <pre></pre></article> <article class="card"><h3>Tree</h3> <p class="hint">Each row builds one tree line: <code>&lt;mode> &lt;kind> &lt;hash> &lt;name></code></p> <div class="tree-rows"><!--[--><div class="tree-row"><input type="text" value="100644" aria-label="tree mode"/> <select aria-label="tree kind"><option value="blob" selected="">blob</option><option value="tree">tree</option></select> <input type="text" value="b4f43f8dbf75a3cfe2c4dc11f5f2f9a95e8a3cd1" aria-label="tree hash"/> <input type="text" value="README.md" aria-label="tree name"/> <button type="button">Remove</button></div><div class="tree-row"><input type="text" value="100644" aria-label="tree mode"/> <select aria-label="tree kind"><option value="blob" selected="">blob</option><option value="tree">tree</option></select> <input type="text" value="f1b9f8b3960f85e7429f5f67e9f31fd3f4e70516" aria-label="tree hash"/> <input type="text" value="src/app.js" aria-label="tree name"/> <button type="button">Remove</button></div><!--]--></div> <button type="button" class="secondary">Add tree entry</button> <p><strong>SHA-1</strong> <code></code></p> <p><strong>Payload sent to hash</strong></p> <pre></pre></article> <article class="card"><h3>Commit</h3> <div class="commit-fields"><label><input type="checkbox" checked=""/> Use computed tree hash from this lesson</label> <!--[-1--><!--]--> <input type="text" value="" placeholder="parent hash (optional)"/> <input type="text" value="student &lt;student@example.com>" placeholder="author"/> <input type="text" value="2026-03-04T10:00:00Z" placeholder="timestamp"/> <input type="text" value="Demo commit" placeholder="commit message"/></div> <p><strong>Effective tree hash</strong> <code></code></p> <p><strong>SHA-1</strong> <code></code></p> <p><strong>Payload sent to hash</strong></p> <pre></pre></article></div></section><!--]--> <!--[-1--><!--]--> <!--[-1--><!--]--></main><!--]--><!--]--><!--]--><!--]--> <!--[-1--><!--]--><!--]-->
+			
+			<script>
+				{
+					__sveltekit_11se6ky = {
+						base: new URL(".", location).pathname.slice(0, -1)
+					};
+
+					const element = document.currentScript.parentElement;
+
+					Promise.all([
+						import("./_app/immutable/entry/start.Dz3cGP0Q.js"),
+						import("./_app/immutable/entry/app.CNmdOkiv.js")
+					]).then(([kit, app]) => {
+						kit.start(app, element, {
+							node_ids: [0, 2],
+							data: [null,null],
+							form: null,
+							error: null
+						});
+					});
+				}
+			</script>
+		</div>
+  </body>
+</html>
